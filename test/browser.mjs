@@ -122,7 +122,7 @@ try {
   assert.ok(urls().includes("/form")); step("a tab with typed text is never closed");
   await panel.getByRole("button", { name: "Settings" }).click(); await panel.locator(".rule", { hasText: "Price" }).waitFor(); step("the choice is remembered");
   await panel.getByRole("button", { name: "Add someone's choices" }).click(); await panel.locator("[data-paste]").fill("How I choose\n- Choosing suppliers → Local first"); await panel.getByRole("button", { name: "Add them" }).click(); await panel.locator(".rule", { hasText: "Local first" }).waitFor(); step("a colleague's choices can be added");
-  await panel.getByRole("button", { name: "See what was sent" }).click(); await panel.getByText("What left this computer").waitFor();
+  await panel.getByRole("button", { name: "See what was sent" }).click(); await panel.getByText("What Claude got from you").waitFor();
   const shownSent = await panel.locator(".sent").allTextContents(); assert.equal(shownSent.length, sent.length + 1); // one more: the try with the wrong key
   for (const b of sent) assert.ok(shownSent.some((t) => t.includes(b.messages[0].content.trim().slice(0, 4000).split("\n")[0]) && t.includes(b.messages[0].content.slice(-200).trim())), "a message is missing from the list"); step("every message to Claude can be read, word for word");
   await panel.screenshot({ path: join(shots, "real-sent.png") });

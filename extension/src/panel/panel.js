@@ -213,7 +213,7 @@ function settingsView() {
 
 function sentView() {
   const time = (at) => new Date(at).toLocaleString([], { ...(new Date(at).toDateString() === new Date().toDateString() ? {} : { day: "numeric", month: "short" }), hour: "2-digit", minute: "2-digit" });
-  return h`<main><div class="set"><h2>${S.sent.length ? "What left this computer" : "No messages in this list."}</h2>
+  return h`<main><div class="set"><h2>${S.sent.length ? "What Claude got from you" : "No messages in this list."}</h2>
     <p>${S.sent.length ? "Every message to Claude, word for word. Nothing goes anywhere else, your browser blocks it. Messages are deleted here after 7 days." : host.sample ? "Sample tabs never leave the page." : "When something goes to Claude, you can read it here for 7 days, word for word. Chrome's own AI works on this computer and sends nothing."}</p>
     <div class="kept log">${S.sent.map((s) => h`<details><summary>${s.what}<b>${time(s.at)}</b></summary><pre class="sent" tabindex="0">${s.text}</pre></details>`)}</div>
     ${S.sent.length > 0 && h`<button class="btn quiet" data-act="clearsent">Delete this list</button>`}</div></main>`;
