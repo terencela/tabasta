@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Halfdone",
   "short_name": "Halfdone",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "43 tabs. Five left. Finds what you haven't finished and does the first half for you.",
   "minimum_chrome_version": "116",
   "icons": {

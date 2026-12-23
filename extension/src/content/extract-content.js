@@ -16,7 +16,17 @@
     try { return el.contentDocument?.body ? [textOf(el.contentDocument.body), ...inside(el.contentDocument, deep + 1)] : []; } catch { return []; }
   });
   const text = [seen, ...inside(document).filter((t) => t && !seen.includes(t))].join("\n");
+  // Event pages often describe themselves in a hidden block for search engines. A page that lists several events is left out.
+  const events = [];
+  const walk = (x) => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === "object") { if ([x["@type"]].flat().some((t) => /Event$|^Festival$/.test(t)) && x.startDate) events.push(x); if (x["@graph"]) walk(x["@graph"]); } };
+  for (const s of document.querySelectorAll('script[type="application/ld+json"]')) { try { walk(JSON.parse(s.textContent)); } catch { /* broken block */ } }
+  const one = new Set(events.map((e) => e.name)).size === 1 ? events[0] : null;
+  const where = [one?.location].flat()[0]; const address = where?.address;
+  const event = one && { name: String(one.name ?? "").slice(0, 200), start: String(one.startDate), end: String(one.endDate ?? ""), place: typeof where === "string" ? where : [where?.name, typeof address === "string" ? address : address?.streetAddress, address?.addressLocality].filter((v) => typeof v === "string" && v).reduce((all, v) => (all.includes(v) ? all : all ? `${all}, ${v}` : v), "").slice(0, 200) };
+  const form = [...document.forms].some((f) => { const l = [...f.elements].filter((e) => e.offsetWidth > 8 && /^(text|email|tel)$/.test(e.type)); return l.length > 1 && l.some((e) => e.type === "email" || /mail/i.test(`${e.name} ${e.id} ${e.autocomplete}`)) && !f.querySelector("input[type=password]"); });
   return {
+    event,
+    form,
     title: document.title || "",
     text: text.slice(0, LIMIT),
     cut: text.length > LIMIT,

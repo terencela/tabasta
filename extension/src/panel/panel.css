@@ -77,7 +77,7 @@ details[open] { padding-bottom: 14px; }
 .tabs .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-height: 44px; width: 100%; }
 .tabs small { display: block; color: var(--soft); font-size: 12.5px; margin-top: -2px; }
 .ico { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; background: var(--row); color: var(--on); display: grid; place-items: center; font-size: 11px; font-weight: 700; font-style: normal; }
-select, input[type=text], input[type=password], input[type=search], input[type=date], textarea { width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 9px; border: 1.5px solid var(--field); background: var(--page); font-size: 15px; }
+select, input[type=text], input[type=email], input[type=time], input[type=password], input[type=search], input[type=date], textarea { width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 9px; border: 1.5px solid var(--field); background: var(--page); font-size: 15px; }
 .tabs select { width: 104px; min-height: 40px; padding: 4px 6px; font-size: 13px; }
 
 .matter { padding: 4px 0 16px; display: grid; gap: 22px; align-content: start; }
@@ -162,3 +162,12 @@ textarea { min-height: 250px; resize: vertical; line-height: 1.5; field-sizing: 
 tr.best.low th::after { content: "Lowest price"; }
 
 .calm { margin-top: 12px; font-size: 15px; font-weight: 550; line-height: 1.35; }
+
+.finish { display: grid; gap: 12px; padding: 18px 16px; border-radius: 14px; border: 2px solid var(--mark); }
+.finish .btn.main { width: 100%; }
+.cal { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.cal label, .me label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; min-width: 0; }
+.askme { display: grid; gap: 14px; }
+.me { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; } .me label:nth-child(3) { grid-column: 1 / -1; }
+.filled { font-size: 14px; display: grid; gap: 6px; }
+@media (max-width: 340px) { .cal { grid-template-columns: 1fr; } }

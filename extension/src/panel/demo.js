@@ -1,5 +1,6 @@
 // Sample tabs for trying Halfdone without a key and for the website. All names and prices are made up.
 import { PEOPLE } from "./people.js";
+import { dayIn } from "../lib/event.js";
 let n = 100;
 const T = (title, url, daysUntouched = 0) => ({ id: n++, title, url: `https://${url}`, icon: "", pinned: false, daysUntouched });
 
@@ -105,7 +106,8 @@ export async function read(tab) {
     if (i >= 0 && g.labels) text += factsOf(g, i).map((c) => ` ${c.quote ?? ""}.`).join("");
     if (i >= 0) for (const [at, t] of g.points ?? []) if (at === i) text += ` ${t}`;
   }
-  return { id: tab.id, title: tab.title, text, cut: false, excerpt: text };
+  const on = tab.id === run[0].id ? ["Zurich half marathon", "25 April", "Zurich"] : who?.groups.flatMap((g) => (g.labels?.[0] === "Date" ? g.open.map((t, i) => [t.title, g.tabs[i][2], t.url.includes("berlin") ? "Berlin" : "Zurich", t.id]) : [])).find((e) => e[3] === tab.id);
+  return { id: tab.id, title: tab.title, text, cut: false, excerpt: text, event: on ? { name: on[0], start: dayIn(on[1].replace(/ and \d+/, "")).date, place: on[2] } : null, form: Boolean(on) };
 }
 const wrote = async (what, text) => save("hd_sent", [{ at: Date.now(), what, text }, ...(await load("hd_sent", []))]);
 export async function sort(_key, list) {
@@ -142,6 +144,8 @@ export async function reopen(list) {
   return list.map((t) => ({ ...t, oldId: t.id }));
 }
 export const focus = async () => {};
+export const fill = async (_tab, me) => { await wait(500); return { found: true, filled: [["First name", me.first], ["Last name", me.last], ["Email", me.email], ["Company", me.company]].filter((f) => f[1]).map((f) => f[0]), left: ['tick "I accept the terms"'] }; };
+export const loadAll = async () => ({});
 export const canGroup = false; // sample tabs have no tab bar
 export const getGoals = async () => [];
 export const saveGoals = async () => {};

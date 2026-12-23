@@ -1,9 +1,10 @@
 // Everything that touches the browser. demo.js offers the same functions with sample tabs.
 import { api } from "../lib/api.js";
-import { iconOf, isSavableUrl, sameSpot, siteOf } from "../lib/urls.js";
+import { hostOf, iconOf, isPrivateUrl, isSavableUrl, sameSpot, siteOf } from "../lib/urls.js";
 import { getGoals, getSessions, saveGoals, deleteSession } from "../lib/storage.js";
 import { PREP_SCHEMAS, PREP_SYSTEM, SORT_SCHEMA, SORT_SYSTEM, prepPrompt, sortPrompt } from "../lib/matters.js";
 
+import { fillForm } from "../content/fill-form.js";
 import { smallGet, smallPrepare, smallSort, smallState } from "../lib/small.js";
 
 export const sample = false;
@@ -67,10 +68,24 @@ export async function read(tab) {
     if (!t) return page;
     if (t.discarded) await wake(t.id);
     const [res] = await api.scripting.executeScript({ target: { tabId: t.id }, files: ["src/content/extract-content.js"] });
-    return { ...page, text: res?.result?.text ?? "", cut: Boolean(res?.result?.cut), excerpt: res?.result?.excerpt ?? "" };
+    return { ...page, text: res?.result?.text ?? "", cut: Boolean(res?.result?.cut), excerpt: res?.result?.excerpt ?? "", event: res?.result?.event ?? null, form: Boolean(res?.result?.form) };
   } catch {
     return page; // PDFs and protected pages. The answer says what could not be read.
   }
+}
+
+/** Types the person's own details into the form in this tab. They look it over and press the button themselves. */
+export async function fill(tab, me, allowedHosts = []) {
+  // The person may have clicked on to the form already, so the tab counts even when its address has changed.
+  let t = (await api.tabs.get(tab.id).catch(() => null)) ?? (await live(tab));
+  if (t && hostOf(t.url) !== hostOf(tab.url) && !(await api.tabs.query({ active: true })).some((x) => x.id === t.id)) t = await live(tab);
+  if (!t) t = await api.tabs.create({ url: tab.url });
+  if (isPrivateUrl(t.url, allowedHosts)) return { found: false, why: "private" };
+  if (!(await allow([t]))) return { found: false, why: "no" };
+  await focus({ ...tab, id: t.id, url: t.url });
+  if (t.discarded || t.status !== "complete") for (let i = 0; i < 40 && (await api.tabs.get(t.id)).status !== "complete"; i++) await new Promise((r) => setTimeout(r, 250));
+  const [res] = await api.scripting.executeScript({ target: { tabId: t.id }, func: fillForm, args: [me] });
+  return res?.result ?? { found: false };
 }
 
 const halfTyped = () =>
@@ -186,4 +201,5 @@ export const onTabsChanged = (fn) => {
   api.tabs.onCreated.addListener(fn);
   api.tabs.onRemoved.addListener(fn);
 };
+export const loadAll = (keys) => api.storage.local.get(keys);
 export const saveSessions = (list) => save("ttw_sessions", list);

@@ -2,7 +2,9 @@ import { quickPrepare } from "../lib/quick.js";
 import * as real from "./host.js";
 import * as demo from "./demo.js";
 import { asText, backOn, checkQuotes, firstLook, newMatter, rulesAsText, rulesFromText, settle, sortLocally, TOPICS } from "../lib/matters.js";
-import { hostOf, sameSpot } from "../lib/urls.js";
+import { hostOf, publicAddress, sameSpot } from "../lib/urls.js";
+import { calendarFile, eventOf, googleLink } from "../lib/event.js";
+import { WEEK, PART_KEYS, backupName, makeBackup, mergeBackup, worthSaving } from "../lib/backup.js";
 
 const inExtension = Boolean(globalThis.chrome?.tabs ?? globalThis.browser?.tabs);
 const query = new URLSearchParams(location.search);
@@ -11,8 +13,8 @@ if (query.has("wide") || (inExtension && innerWidth > 760)) document.documentEle
 
 const app = document.getElementById("app");
 const toastBox = document.getElementById("toast");
-const DEFAULTS = { apiKey: "", prepareAll: true, allWindows: false, speakUp: true, friday: true, allowedHosts: [] };
-const S = { view: "now", openId: null, run: null, kept: [], rules: [], goals: [], old: [], settings: DEFAULTS, count: 0, noticed: null, busy: "", error: "", later: false, proof: "", sent: [], sites: 0, find: "", undo: null, pile: null, keyIs: "", small: "no", got: 0, paste: false };
+const DEFAULTS = { apiKey: "", prepareAll: true, allWindows: false, speakUp: true, friday: true, allowedHosts: [], weekly: false };
+const S = { view: "now", openId: null, run: null, kept: [], rules: [], goals: [], old: [], settings: DEFAULTS, count: 0, noticed: null, busy: "", error: "", later: false, proof: "", sent: [], sites: 0, find: "", undo: null, pile: null, keyIs: "", small: "no", got: 0, paste: false, me: {}, askMe: false, copiedAt: 0 };
 const shown = new Map(); // how full each row was drawn last, so the fill can move from there
 
 /* ---------- small tools ---------- */
@@ -158,10 +160,50 @@ function body(m) {
   return h`<section class="pick"><p class="say">${p.gist}</p></section><section><ul class="points steps">${p.steps.map((i, n) => h`<li><label><input type="checkbox" data-step="${n}" ${i.done ? new Raw("checked") : ""}><span>${i.text}</span></label>${source(i)}</li>`)}</ul></section>`;
 }
 
+/* ---------- finishing: the calendar and the form ---------- */
+const ME = [["first", "First name", "given-name"], ["last", "Last name", "family-name"], ["email", "Email", "email"], ["phone", "Phone", "tel"], ["company", "Company", "organization"], ["role", "Job title", "organization-title"], ["city", "City", "address-level2"]];
+const meFields = () => h`<div class="me">${ME.map(([k, name, auto]) => h`<label>${name}<input type="${k === "email" ? "email" : "text"}" id="me-${k}" data-me="${k}" autocomplete="${auto}" maxlength="120" ${["first", "last", "email"].includes(k) ? "" : new Raw('placeholder="optional"')} value="${S.me[k] ?? ""}"></label>`)}</div>`;
+/** The one page of this matter that can be finished: the chosen one, or the first with a form or a day. */
+function ending(m) {
+  if (m.kind === "reply" || m.status !== "ready") return null;
+  const good = (t) => t && (m.kind === "do" ? t.form || t.event : m.kind === "read" ? t.event?.declared : t.event ? t.event.declared || t.form : t.form);
+  if (m.kind === "choose") { const t = m.tabs.find((x) => x.id === m.prep.pickTabId); return good(t) ? t : null; }
+  return m.tabs.find((t) => t.form && t.event) ?? m.tabs.find(good) ?? null;
+}
+function finisher(m) {
+  const t = ending(m); if (!t) return "";
+  const e = t.event, f = t.filled;
+  return h`<section class="finish"><h3>Finish it now</h3>
+    ${m.tabs.length > 1 && h`<p class="note">For ${e?.title || t.title}</p>`}
+    ${e && h`<div class="cal"><label>Event day<input type="date" data-ev="date" id="ev-date" value="${e.date}"></label><label>Starts<input type="time" data-ev="time" id="ev-time" value="${e.time}"></label></div>
+      ${(e.guessed || !e.declared) && h`<p class="note">${e.guessed ? "The page doesn't clearly say the year or time zone. Please check the day." : "Found in the text of the page. Please check the day."}</p>`}
+      <div class="two"><button class="btn quiet" data-act="gcal">Add to Google Calendar</button><button class="btn quiet" data-act="ics">Add to another calendar</button></div><p class="note">You press Save in your calendar yourself.</p>`}
+    ${S.askMe ? h`<div class="askme"><p class="say">What should go into sign-up forms? You type it once. It stays in this browser and is only typed into a page when you press the button.</p>${meFields()}<button class="btn main" data-act="fillin">Save and fill in the form</button></div>`
+      : h`<button class="btn ${f?.found ? "quiet" : "main"}" data-act="fillin">${f?.found ? "Fill in again" : "Fill in the sign-up form"}</button>`}
+    ${f?.found && h`<div class="filled" role="status"><p><b>${f.filled.length ? `Filled in: ${f.filled.join(", ")}.` : "Nothing was empty that I know."}</b></p>${f.left.length > 0 && h`<p>Still for you on the page: ${f.left.join(", ")}.</p>`}<p>${host.sample ? "This is a sample, no real form was touched." : `Check everything, then press ${f.button ? `"${f.button}"` : "the button"} on the page yourself. Halfdone never sends a form.`}</p></div>`}
+    ${f && !f.found && h`<p class="filled" role="status">${f.why === "private" ? "This page asks you to log in or pay. Halfdone stays out of those." : f.why === "no" ? "Your browser needs your yes for this site first. Press the button again and allow it." : f.framed ? "I can't type into this form, because another website shows it inside the page. Please fill it in yourself." : "I can't see a form yet. On the page, press its own register button. When the form is open, come back and press this again."}</p>`}
+  </section>`;
+}
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+/** Everything that is kept, as a file in the person's own Downloads folder. */
+async function saveCopy(quiet) {
+  const copyOf = makeBackup(await host.loadAll([...PART_KEYS, "hd_run"]));
+  if (!worthSaving(copyOf)) { if (!quiet) toast("There is nothing to copy yet."); return false; }
+  download(backupName(), "application/json", JSON.stringify(copyOf, null, 1));
+  S.copiedAt = Date.now(); await host.save("hd_copied", S.copiedAt);
+  toast("A copy is in your Downloads folder.");
+  return true;
+}
+
 function mainButton(m, n) {
   const pick = m.kind === "choose" && m.prep?.options.find((o) => o.tabId === m.prep.pickTabId);
   if (pick && m.tabs.length > 1) return h`<button class="btn main big" data-act="take">Take it, close the other ${m.tabs.length - 1}</button>`;
   if (m.kind === "reply" && m.prep && !m.copied) return h`<button class="btn main big" data-act="copyreply">Copy reply</button>`;
+  if (m.kind === "do" && ending(m)?.filled?.found) return h`<button class="btn quiet big" data-act="done">I've sent it, close ${n}</button>`;
   return h`<button class="btn main big" data-act="done">${m.copied ? "Sent" : "Done"}, close ${n}</button>`;
 }
 function matterView(m) {
@@ -171,6 +213,7 @@ function matterView(m) {
   return h`<main><button class="back" data-act="list">Back to all ${S.run.matters.length > 1 ? S.run.matters.length : ""}</button>
   <div class="matter"><div class="hero" style="view-transition-name:m-${m.id}">${fill(m)}<h2>${m.title}</h2><p>${n}. ${state(m)}</p><label class="area"><span>Area</span><select data-area>${!m.topic && h`<option value="">Not sure</option>`}${areas().map((a) => h`<option ${a === m.topic ? new Raw("selected") : ""}>${a}</option>`)}</select></label></div>
     ${body(m)}
+    ${finisher(m)}
     ${m.prep?.quick && m.status === "ready" && h`<p class="note">Found by plain search, without an AI. ${canAsk() ? h`<button class="link" data-act="retry">Go deeper with the AI</button>` : h`<button class="link" data-act="view" data-view="settings">Add an AI that weighs things up</button>`}</p>`}
     ${used.length > 0 && h`<p class="used">Used what you told me before: ${used.map((r) => r.text).join(", ")}. <button class="link" data-act="view" data-view="settings">Change</button></p>`}
     ${m.prep && h`<div class="two">${(m.kind !== "reply" || m.copied) && h`<button class="btn quiet" data-act="copy">Copy ${{ choose: "table", reply: "reply again", read: "notes", do: "steps" }[m.kind]}</button>`}<button class="btn quiet" data-act="handover">Copy for ChatGPT or Claude</button>${m.kind === "choose" && !host.sample && !document.documentElement.classList.contains("wide") && h`<button class="btn quiet" data-act="wide">Open as a full page</button>`}</div>`}
@@ -193,7 +236,8 @@ function keptView() {
       <p class="note">${many(k.tabs.length, "tab")}, closed ${day(k.closedAt)}</p><ul class="tabs">${k.tabs.map((t) => h`<li>${icon(t)}<a class="name" href="${t.url}" target="_blank" rel="noopener noreferrer" style="line-height:44px">${t.title}</a><span></span></li>`)}</ul>
       <div class="two"><button class="btn main" data-act="restore" data-id="${k.id}">Open again</button>${k.prep && h`<button class="btn quiet" data-act="copykept" data-id="${k.id}">Copy the result</button>`}<button class="btn quiet" data-act="forget" data-id="${k.id}">Delete</button></div></details>`)}
     ${old.map((s) => h`<details><summary>${s.title}<b>Kept</b></summary><p class="note">${s.summary}</p><ul class="tabs">${s.tabs.map((t) => h`<li>${icon(t)}<a class="name" href="${t.url}" target="_blank" rel="noopener noreferrer" style="line-height:44px">${t.title}</a><span></span></li>`)}</ul><div class="two"><button class="btn main" data-act="openold" data-id="${s.id}">Open again</button><button class="btn quiet" data-act="forgetold" data-id="${s.id}">Delete</button></div></details>`)}</div>
-    ${!items.length && !old.length && h`<p>${q ? "No kept page has that word." : "Nothing here yet. Whatever you finish is kept here, so closing is always safe."}</p>`}</div></main>`;
+    ${!items.length && !old.length && h`<p>${q ? "No kept page has that word." : "Nothing here yet. Whatever you finish is kept here, so closing is always safe."}</p>`}
+    ${!host.sample && (items.length > 0 || old.length > 0) && !q && h`<p class="note">This list is only in this browser. <button class="link" data-act="savecopy">Save a copy</button></p>`}</div></main>`;
 }
 
 function settingsView() {
@@ -204,6 +248,8 @@ function settingsView() {
     <section><h3>How you choose</h3><p>Learned from your answers and used next time.</p>${S.rules.map((r) => h`<div class="rule"><span>${r.text}<small class="note" style="display:block">${r.about}</small></span><button class="link" data-act="unrule" data-id="${r.id}">Forget</button></div>`)}${!S.rules.length && h`<p>Nothing yet. Answer a question in a comparison and it appears here.</p>`}
       <div class="two">${S.rules.length > 0 && h`<button class="btn quiet" data-act="sharerules">Copy for a colleague</button>`}<button class="btn quiet" data-act="pasterules">Add someone's choices</button></div>
       ${S.paste && h`<textarea class="short" data-paste aria-label="Paste the choices here" placeholder="- What matters most to you? → Quiet nights"></textarea><button class="btn main" data-act="addrules">Add them</button>`}</section>
+    <section><h3>Your details for sign-up forms</h3><p>Kept in this browser only. They go into a form when you press "Fill in", and never to Claude.</p>${meFields()}</section>
+    ${!host.sample && h`<section><h3>A copy, in case something goes wrong</h3><p>Everything you kept, your open things and what I learned about how you choose, in one file. Your Claude key and your details for forms are not in it. Anyone who has the file can read it.${S.copiedAt ? ` Last copy: ${day(S.copiedAt)}.` : ""}</p><div class="two"><button class="btn quiet" data-act="savecopy">Save a copy</button><button class="btn quiet" data-act="pickcopy">Bring a copy back</button></div><input type="file" accept=".json,application/json" data-copyfile hidden aria-label="Copy to bring back">${flip("weekly", "Save a copy every week", "Into your Downloads folder, when you open Halfdone.")}</section>`}
     <section><h3>How it works</h3>${flip("prepareAll", "Prepare everything right away", "Off: a page is only read when you open its row.")}${flip("speakUp", "Speak up when tabs belong together", "At most once a day. Noticed on your computer.")}${flip("friday", "Clear out on Fridays", "One reminder on Friday afternoon: what is open, what is ready.")}${flip("allWindows", "Look at all windows", "Off: only the window you are in.")}</section>
     <section><h3>What comes first for you</h3><p>These areas are shown on top. Add words or websites that belong to them.</p>${S.goals.map((g, i) => h`<div class="goal"><input type="text" value="${g.name}" data-goal="${i}" data-f="name" aria-label="Name"><input type="checkbox" data-goal="${i}" data-f="active" aria-label="Use ${g.name}" ${g.active ? new Raw("checked") : ""}><input class="words" type="text" value="${g.description}" data-goal="${i}" data-f="description" aria-label="Words for ${g.name}"></div>`)}<button class="btn quiet" data-act="addgoal">Add something</button></section>
     <section><h3>Who can see what</h3><p>Halfdone can only connect to Claude. Your browser blocks everything else.</p><button class="btn quiet" data-act="view" data-view="sent">See what was sent</button>${S.sites > 0 && h`<p>It may read ${many(S.sites, "site")} you agreed to.</p><button class="btn quiet" data-act="dropsites">Take that back</button>`}</section>
@@ -295,6 +341,7 @@ async function prepareOne(m, answer = "") {
     for (const t of m.tabs) {
       const page = await host.read(t);
       if (page.excerpt) t.excerpt = page.excerpt;
+      t.event = eventOf(page); t.form = Boolean(page.form); t.filled = null;
       pages.push(page);
       if (!mine()) return;
       m.read = pages.length / m.tabs.length;
@@ -394,6 +441,18 @@ const ACTS = {
     toast(`Remembered: ${d.a}.`);
     await prepareOne(m, `Question: ${about} Answer: ${d.a}.`);
   },
+  fillin: async () => {
+    const m = current(), t = ending(m);
+    for (const el of app.querySelectorAll(".askme [data-me]")) S.me[el.dataset.me] = el.value.trim();
+    if (!S.me.email || !(S.me.first || S.me.last)) { const asked = S.askMe; S.askMe = true; draw(); app.querySelector(asked && (S.me.first || S.me.last) ? "#me-email" : "#me-first")?.focus(); if (asked) toast("I need at least a name and an email."); return; }
+    S.askMe = false; if (!host.sample) await host.save("hd_me", S.me);
+    t.filled = await host.fill(t, S.me, S.settings.allowedHosts);
+    toastBox.innerHTML = ""; draw(); app.querySelector(".filled")?.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" }); await saveRun();
+  },
+  gcal: () => { const t = ending(current()); if (!t.event.date) return toast("Pick a day first."); open(googleLink(t.event, `https://${publicAddress(t.url)}`), "_blank", "noopener,noreferrer"); },
+  ics: () => { const t = ending(current()); if (!t.event.date) return toast("Pick a day first."); download(`${t.event.title.replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 50) || "event"}.ics`, "text/calendar", calendarFile(t.event, t.url)); toast("Saved. Open the file to add it to your calendar."); },
+  savecopy: async () => { await saveCopy(); if (S.view === "settings") draw(); },
+  pickcopy: () => app.querySelector("[data-copyfile]").click(),
   copy: () => { const m = current(); return copy(asText(m), "Copied."); },
   copykept: (d) => copy(asText(S.kept.find((k) => k.id === d.id)), "Copied."),
   report: () => { const r = S.run; const rest = [["Can be closed", r.canGo], ["Not sure", r.unsure], ["Left alone, not read", r.locked]].filter(([, l]) => l.length); return copy([...r.matters.map(asText), ...rest.map(([name, l]) => `# ${name}\n\n${l.map((t) => `- ${t.title}: ${t.url}`).join("\n")}`)].join("\n\n"), "Report copied. Paste it into a note or a mail."); },
@@ -464,6 +523,7 @@ document.addEventListener("click", async (e) => {
 document.addEventListener("input", (e) => {
   const d = e.target.dataset;
   if ("draft" in d) { current().prep.draft = e.target.value; saveRun(); }
+  if (d.me) { toastBox.innerHTML = ""; }
   if ("find" in d) { S.find = e.target.value; const at = e.target.selectionStart; draw(); const el = app.querySelector("[data-find]"); el.focus(); el.setSelectionRange(at, at); }
 });
 document.addEventListener("change", async (e) => {
@@ -472,7 +532,18 @@ document.addEventListener("change", async (e) => {
     if (!S.settings.apiKey) return toast("Key removed.");
     const tried = S.settings.apiKey; const is = await host.checkKey(tried);
     if (S.settings.apiKey === tried) { S.keyIs = is; if (!S.busy) draw(); } }
-  if (d.set) { S.settings[d.set] = el.checked; await saveSettings(); }
+  if (d.set) { S.settings[d.set] = el.checked; await saveSettings(); if (d.set === "weekly" && el.checked) { await saveCopy(true); draw(); } }
+  if (d.me && !el.closest(".askme")) { S.me[d.me] = el.value.trim(); await host.save("hd_me", S.me); }
+  if (d.ev) { const t = ending(current()); t.event[d.ev] = el.value; if (d.ev === "date") { t.event.endDate = ""; t.event.guessed = false; t.event.declared = true; } else t.event.endTime = ""; await saveRun(); }
+  if ("copyfile" in d && el.files[0]) {
+    const was = { kept: S.kept, old: S.old, rules: S.rules, goals: S.goals };
+    const put = async (l) => { Object.assign(S, l); await Promise.all([saveKept(), host.saveSessions(S.old), host.save("hd_rules", S.rules), host.saveGoals(S.goals)]); draw(); };
+    try {
+      const { added, choices, ...l } = mergeBackup(await el.files[0].text(), { ...was, run: S.run });
+      if (!added && !choices) return toast("Everything in this copy is here already.");
+      await put(l); toast(`${many(added, "thing")} back, under Kept.`, () => put(was));
+    } catch (err) { toast(err.message); }
+  }
   if (d.step) { current().prep.steps[d.step].done = el.checked; await saveRun(); }
   if (d.goal) { S.goals[d.goal][d.f] = d.f === "active" ? el.checked : el.value.trim(); await host.saveGoals(S.goals.filter((g) => g.name)); }
   if ("date" in d) { S.date = el.value && new Date(`${el.value}T09:00`) > Date.now() ? el.value : null; draw(); }
@@ -506,13 +577,14 @@ document.addEventListener("change", async (e) => {
 
 /* ---------- start ---------- */
 async function start() {
-  const [settings, run, kept, rules, goals, old] = await Promise.all([host.load("hd_settings", {}), host.load("hd_run", null), host.load("hd_kept", []), host.load("hd_rules", []), host.getGoals(), host.getSessions()]);
-  Object.assign(S, { settings: { ...DEFAULTS, ...settings }, run, kept, rules, goals, old });
+  const [settings, run, kept, rules, goals, old, me, copiedAt] = await Promise.all([host.load("hd_settings", {}), host.load("hd_run", null), host.load("hd_kept", []), host.load("hd_rules", []), host.getGoals(), host.getSessions(), host.load("hd_me", host.sample ? { first: "Alex", last: "Sample", email: "alex@sample.example" } : {}), host.load("hd_copied", 0)]);
+  Object.assign(S, { settings: { ...DEFAULTS, ...settings }, run, kept, rules, goals, old, me, copiedAt });
   for (const m of S.run?.matters ?? []) if (m.status === "reading" || m.status === "thinking") m.status = "waiting";
   [S.small] = await Promise.all([host.smallState(), count()]);
   const seen = await host.noticed();
   if (seen) S.noticed = seen;
   draw();
+  if (S.settings.weekly && Date.now() - S.copiedAt > WEEK) saveCopy(true).catch(console.warn);
   host.onTabsChanged(async () => { if (!S.run && S.view === "now" && !S.busy) { await count(); draw(); } });
   if (query.has("play")) {
     const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); setTimeout(() => { if (!S.run && !S.busy) find(); }, 1100); } }, { threshold: 0.35 });

@@ -18,6 +18,7 @@ This is the code of the extension, so anyone can check what it does with your ta
 | When does something go to Claude? | Only if you add your own Claude key. Then it sends the names and addresses of your tabs, the text of the pages it prepares, the areas you picked and your earlier choices. | `ask` in [`host.js`](extension/src/panel/host.js) |
 | Can I see what was sent? | Yes, word for word, for 7 days. | `writeDown` in [`host.js`](extension/src/panel/host.js) |
 | What about bank, health and mail pages? | Known ones are recognised by their address and left out. The list can't know every site. | `isPrivateUrl` in [`urls.js`](extension/src/lib/urls.js) |
+| What does it do with my name and email? | It types them into a sign-up form when you press "Fill in". It never ticks a box and never sends the form. They don't go to Claude. | [`fill-form.js`](extension/src/content/fill-form.js) |
 | Where are my results and my key kept? | In this browser, unencrypted. | [`storage.js`](extension/src/lib/storage.js), `save` in [`host.js`](extension/src/panel/host.js) |
 
 Without a key it uses the free AI built into Chrome, or plain search. Both work on your computer.
@@ -41,12 +42,13 @@ npm run validate    # the package is complete
 npm run build       # builds Anthropic's library again: git shows no change if it is the same
 ```
 
-`node test/browser.mjs` loads the extension into a real Chromium and clicks through it. It also checks that a fresh install can't read a page and can't reach any other address. Tell it where Chromium is with `CHROMIUM=/path/to/chromium`.
+`node test/browser.mjs` and `node test/finish.mjs` load the extension into a real Chromium and click through it. The first one also checks that a fresh install can't read a page and can't reach any other address. Tell it where Chromium is with `CHROMIUM=/path/to/chromium`.
 
 ## Known limits
 
 - It can't read PDFs, pictures or videos. It sorts those by their title.
 - An AI can be wrong. Facts are compared with the words on the page, and those it can't find there are marked "check the page".
+- It can't fill in a form that another website shows inside the page. It says so.
 - Grouping tabs in the tab bar works in Chrome, not in Safari.
 
 Questions, or found a mistake? [Open an issue](https://github.com/terencela/halfdone/issues).
