@@ -38,7 +38,7 @@ async function speakUp() {
   const known = await get("hd_spoke_about", []);
   if (known.includes(group.label)) return;
   await api.storage.local.set({ hd_spoke: today, hd_spoke_about: [group.label, ...known].slice(0, 50) });
-  notify("alike", `${group.tabs.length} pages about ${group.label}`, "Looks like one decision. Halfdone can do the first half.");
+  notify("alike", `${group.tabs.length} pages about ${group.label}`, "Looks like one decision. Tabasta can do the first half.");
 }
 
 async function bringBack() {
@@ -92,7 +92,7 @@ api.commands.onCommand.addListener(async (command) => {
     await api.action.setBadgeText({ text: "✓" });
     setTimeout(updateBadge, 1500);
   } catch (err) {
-    console.error("[Halfdone] keeping tabs failed", err);
+    console.error("[Tabasta] keeping tabs failed", err);
   }
 });
 

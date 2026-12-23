@@ -1,4 +1,4 @@
-// Sample tabs for trying Halfdone without a key and for the website. All names and prices are made up.
+// Sample tabs for trying Tabasta without a key and for the website. All names and prices are made up.
 import { PEOPLE } from "./people.js";
 import { dayIn } from "../lib/event.js";
 let n = 100;

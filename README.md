@@ -1,10 +1,10 @@
-# Halfdone
+# Tabasta: Finish My Tabs
 
 You have 43 tabs open. Most of them are something you haven't finished: a hotel to choose, a letter to answer, an event to pick.
 
-Halfdone is a browser extension that sorts those tabs into a few things to do and starts each one. It compares the hotels, begins the reply and lists the steps that are left. Your tabs stay open until you press a button, and closed ones can be brought back.
+Tabasta is a browser extension that sorts those tabs into a few things to do and starts each one. It compares the hotels, begins the reply and lists the steps that are left. Your tabs stay open until you press a button, and closed ones can be brought back.
 
-Try it with made-up tabs: https://halfdone.vercel.app/#try
+Try it with made-up tabs: https://tabasta.vercel.app/#try
 
 This is the code of the extension, so anyone can check what it does with your tabs.
 
@@ -29,7 +29,7 @@ Without a key it uses the free AI built into Chrome, or plain search. Both work 
 2. Open `chrome://extensions` and turn on **Developer mode** at the top right.
 3. Click **Load unpacked** and choose the `extension` folder.
 
-For Safari, use the download on the [website](https://halfdone.vercel.app/#safari).
+For Safari, use the download on the [website](https://tabasta.vercel.app/#safari).
 
 ## Check it yourself
 
@@ -51,7 +51,7 @@ npm run build       # builds Anthropic's library again: git shows no change if i
 - It can't fill in a form that another website shows inside the page. It says so.
 - Grouping tabs in the tab bar works in Chrome, not in Safari.
 
-Questions, or found a mistake? [Open an issue](https://github.com/terencela/halfdone/issues).
+Questions, or found a mistake? [Open an issue](https://github.com/terencela/tabasta/issues).
 
 ## Rights
 

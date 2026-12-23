@@ -1,9 +1,9 @@
-// A copy of everything Halfdone keeps, as one file the person owns. The Claude key is never in it.
+// A copy of everything Tabasta keeps, as one file the person owns. The Claude key is never in it.
 export const WEEK = 7 * 864e5;
 const PARTS = { hd_kept: "kept", hd_rules: "rules", ttw_goals: "areas", ttw_sessions: "older" };
 export const PART_KEYS = Object.keys(PARTS);
 export function makeBackup(store, now = new Date()) {
-  const out = { halfdone: 1, savedAt: now.toISOString() };
+  const out = { tabasta: 1, savedAt: now.toISOString() };
   for (const [key, name] of Object.entries(PARTS)) out[name] = Array.isArray(store[key]) ? store[key] : [];
   // Open things count too: if the browser loses everything, their tabs are in here as well.
   const run = store.hd_run;
@@ -11,7 +11,7 @@ export function makeBackup(store, now = new Date()) {
   return out;
 }
 export const worthSaving = (b) => b.kept.length + b.older.length + b.open.length > 0;
-export const backupName = (now = new Date()) => `halfdone-copy-${now.toLocaleDateString("sv")}.json`;
+export const backupName = (now = new Date()) => `tabasta-copy-${now.toLocaleDateString("sv")}.json`;
 
 const web = (u) => typeof u === "string" && /^https?:\/\//i.test(u);
 const text = (s, n = 400) => String(s ?? "").slice(0, n);
@@ -21,7 +21,8 @@ const tabsOf = (list) => arr(list).filter((t) => web(t?.url)).map((t, i) => ({ i
 export function mergeBackup(raw, have) {
   let b;
   try { b = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { b = null; }
-  if (b?.halfdone !== 1) throw new Error("This isn't a copy made by Halfdone.");
+  // Copies from before the new name say "halfdone". They still open.
+  if (b?.tabasta !== 1 && b?.halfdone !== 1) throw new Error("This isn't a copy made by Tabasta.");
   const ids = new Set([...have.kept, ...arr(have.run?.matters), ...arr(have.run?.next)].map((k) => k.id));
   const fresh = (list) => arr(list).filter((k) => typeof k?.id === "string" && !ids.has(k.id) && ids.add(k.id));
   const states = ["done", "later", "gone", "saved"];

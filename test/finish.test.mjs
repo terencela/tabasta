@@ -40,3 +40,10 @@ test("a strange file is refused, dangerous addresses stay out", () => {
   for (const bad of ["x", "{}", "[]", "null"]) assert.throws(() => mergeBackup(bad, none), /isn't a copy/);
   assert.equal(mergeBackup({ halfdone: 1, kept: [{ id: "z", title: "t", tabs: [{ url: "javascript:alert(1)" }] }] }, none).added, 0);
 });
+test("a copy saved under the old name still opens, a strange file does not", () => {
+  const none = { kept: [], old: [], rules: [], goals: [], run: null };
+  const kept = [{ id: "z", title: "t", tabs: [{ url: "https://a.example/" }] }];
+  assert.equal(mergeBackup({ halfdone: 1, kept }, none).added, 1);
+  assert.equal(mergeBackup({ ...makeBackup({ hd_kept: kept }), }, none).added, 1);
+  assert.throws(() => mergeBackup({ kept }, none), /Tabasta/);
+});

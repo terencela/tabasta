@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Halfdone",
-  "short_name": "Halfdone",
-  "version": "0.8.0",
+  "name": "Tabasta: Finish My Tabs",
+  "short_name": "Tabasta",
+  "version": "0.9.0",
   "description": "43 tabs. Five left. Finds what you haven't finished and does the first half for you.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -12,7 +12,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Halfdone",
+    "default_title": "Tabasta",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -55,7 +55,7 @@
       "suggested_key": {
         "default": "Alt+Shift+H"
       },
-      "description": "Open Halfdone"
+      "description": "Open Tabasta"
     },
     "save-session": {
       "suggested_key": {

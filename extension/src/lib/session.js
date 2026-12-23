@@ -132,6 +132,6 @@ export async function updateBadge() {
       await api.action.setBadgeTextColor({ color: "#15181c" });
     }
   } catch (err) {
-    console.warn("[Halfdone] badge update failed", err);
+    console.warn("[Tabasta] badge update failed", err);
   }
 }

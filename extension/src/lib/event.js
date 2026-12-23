@@ -66,7 +66,7 @@ const safe = (s) => String(s).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").
 const fold = (line) => { const out = []; let part = "", size = 0; for (const c of line) { const n = new TextEncoder().encode(c).length; if (size + n > 73) { out.push(part); part = " "; size = 1; } part += c; size += n; } return [...out, part].join("\r\n"); };
 export function calendarFile(e, url, id = crypto.randomUUID(), now = new Date()) {
   const s = span(e); const kind = s.day ? ";VALUE=DATE" : "";
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Halfdone//EN", "BEGIN:VEVENT", `UID:${id}`, `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g, "")}`, `DTSTART${kind}:${s.from}`, `DTEND${kind}:${s.to}`, `SUMMARY:${safe(e.title)}`, e.place && `LOCATION:${safe(e.place)}`, url && `URL:${url}`, "END:VEVENT", "END:VCALENDAR", ""].filter((l, i, a) => l || i === a.length - 1).map((l) => (l ? fold(l) : l)).join("\r\n");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tabasta//EN", "BEGIN:VEVENT", `UID:${id}`, `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g, "")}`, `DTSTART${kind}:${s.from}`, `DTEND${kind}:${s.to}`, `SUMMARY:${safe(e.title)}`, e.place && `LOCATION:${safe(e.place)}`, url && `URL:${url}`, "END:VEVENT", "END:VCALENDAR", ""].filter((l, i, a) => l || i === a.length - 1).map((l) => (l ? fold(l) : l)).join("\r\n");
 }
 export function googleLink(e, url) {
   const s = span(e);

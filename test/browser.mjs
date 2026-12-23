@@ -19,9 +19,9 @@ await new Promise((r) => server.listen(0, r));
 const base = `http://localhost:${server.address().port}`;
 // The browser's own "allow" window can't be clicked by a script. So the long test gets access up front,
 // and the short one at the end checks the extension exactly as people get it.
-const ext = join(mkdtempSync(join(tmpdir(), "halfdone-ext-")), "x"); cpSync("extension", ext, { recursive: true });
+const ext = join(mkdtempSync(join(tmpdir(), "tabasta-ext-")), "x"); cpSync("extension", ext, { recursive: true });
 const manifest = JSON.parse(readFileSync(join(ext, "manifest.json"), "utf8")); writeFileSync(join(ext, "manifest.json"), JSON.stringify({ ...manifest, host_permissions: ["http://*/*", "https://*/*"], optional_permissions: [], permissions: [...manifest.permissions, "tabGroups"] }));
-const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "halfdone-")), {
+const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "tabasta-")), {
   executablePath: process.env.CHROMIUM, headless: false, viewport: { width: 390, height: 844 },
   args: ["--headless=new", `--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
 });
@@ -81,7 +81,7 @@ try {
   // The AI inside Chrome, played by a stand-in here. The real one is tried by hand, it is a 4 GB download.
   await panel.evaluate(() => { let on = false; const answer = (p, s) => p.includes("Tabs:\n") ? { groups: [{ goal: "Choose a hotel for Lisbon", kind: "choose", tabs: p.split("Tabs:\n")[1].split("\n").flatMap((l, i) => (/Lisbon/.test(l) ? [i + 1] : [])) }] } : s.properties.number ? { number: 1, matters: ["Quiet nights", "Short walk"] } : { is_one_option: true, name: p.match(/title: (.*)/)[1], price: p.match(/\d+ francs/)?.[0] ?? "", best_point: "", weak_point: "made up words" };
     globalThis.LanguageModel = { availability: async () => (on ? "available" : "downloadable"), create: async (o) => { const l = new Set(); o.monitor?.({ addEventListener: (_, f) => l.add(f) }); for (const v of [0.4, 1]) for (const f of l) f({ loaded: v }); on = true; return { prompt: async (p, x) => JSON.stringify(answer(p, x.responseConstraint)), destroy() {} }; } }; });
-  await panel.getByRole("button", { name: "Settings" }).click(); await panel.getByRole("button", { name: "Halfdone" }).click();
+  await panel.getByRole("button", { name: "Settings" }).click(); await panel.getByRole("button", { name: "Tabasta" }).click();
   const chip = (name) => panel.locator(".care").getByRole("button", { name, exact: true });
   await chip("Travel").click(); await panel.locator('.care [aria-pressed="true"]', { hasText: "Travel" }).waitFor(); await chip("Add your own").click(); await panel.locator("[data-newarea]").fill("Flat renovation"); await panel.locator("[data-newarea]").press("Enter"); await chip("Flat renovation").waitFor();
   const goals = () => panel.evaluate(async () => (await chrome.storage.local.get("ttw_goals")).ttw_goals); assert.deepEqual((await goals()).filter((g) => g.active).map((g) => g.name), ["Travel", "Flat renovation"]); step("areas can be chosen and added, and are kept in this browser");
@@ -90,7 +90,7 @@ try {
   await panel.getByRole("button", { name: /Choose a hotel/ }).click(); await panel.locator(".fact").first().waitFor(); assert.equal(await panel.locator(".fact").count(), 2); assert.equal(await panel.getByText("made up words (check the page)").count(), 3); step("the free AI prepares a comparison, nothing is sent, invented words are marked");
   await panel.getByRole("button", { name: /Back to/ }).click(); await panel.getByRole("button", { name: "Look again" }).click(); await panel.evaluate(() => delete globalThis.LanguageModel); await panel.getByRole("button", { name: "Settings" }).click();
   mode = "badkey"; await panel.locator("#key").fill("sk-ant-wrong"); await panel.locator("#key").blur(); await panel.getByText("didn't accept this key").waitFor(); step("a wrong key is caught when it is pasted");
-  mode = "ok"; await panel.locator("#key").fill("sk-ant-test"); await panel.locator("#key").blur(); await panel.getByRole("button", { name: "Halfdone" }).click(); await panel.getByText("Your key works.").waitFor(); step("a good key is confirmed on the first screen");
+  mode = "ok"; await panel.locator("#key").fill("sk-ant-test"); await panel.locator("#key").blur(); await panel.getByRole("button", { name: "Tabasta" }).click(); await panel.getByText("Your key works.").waitFor(); step("a good key is confirmed on the first screen");
   mode = "badkey"; await panel.getByRole("button", { name: "Find what's unfinished" }).click();
   await panel.getByText("Claude didn't accept your key").waitFor(); step("a wrong key gives a clear message"); mode = "ok";
   await panel.getByRole("button", { name: "Find what's unfinished" }).click();
@@ -140,7 +140,7 @@ try {
 
 // As people get it: no access to any website, and no way to talk to anyone but Claude.
 const real = resolve("extension");
-const c2 = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "halfdone-")), { executablePath: process.env.CHROMIUM, headless: false, args: ["--headless=new", `--disable-extensions-except=${real}`, `--load-extension=${real}`] });
+const c2 = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "tabasta-")), { executablePath: process.env.CHROMIUM, headless: false, args: ["--headless=new", `--disable-extensions-except=${real}`, `--load-extension=${real}`] });
 try {
   const sw = c2.serviceWorkers()[0] ?? (await c2.waitForEvent("serviceworker"));
   await (await c2.newPage()).goto(`${base}/h1`);

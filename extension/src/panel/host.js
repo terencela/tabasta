@@ -109,7 +109,7 @@ export async function close(list) {
     }
     if (!t.discarded) {
       if (!(await may(t.url))) {
-        kept.push({ tab, why: "Halfdone can't check whether you typed something there" });
+        kept.push({ tab, why: "Tabasta can't check whether you typed something there" });
         continue;
       }
       const typed = await api.scripting.executeScript({ target: { tabId: t.id }, func: halfTyped }).then((r) => r[0]?.result, () => false);

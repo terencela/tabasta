@@ -283,7 +283,7 @@ export function fridayNote(run, tabCount, lastSaid, now = new Date()) {
 }
 
 /** Choices as plain lines, so a colleague can take them over. */
-export const rulesAsText = (rules) => ["How I choose (paste this into Halfdone, Settings)", ...rules.map((r) => `- ${r.about} → ${r.text}`)].join("\n");
+export const rulesAsText = (rules) => ["How I choose (paste this into Tabasta, Settings)", ...rules.map((r) => `- ${r.about} → ${r.text}`)].join("\n");
 export function rulesFromText(text) {
   return String(text).split("\n").map((l) => l.match(/^\s*-\s*(.{1,200}?)\s*→\s*(.{1,80}?)\s*$/)).filter(Boolean).slice(0, 20).map((m) => ({ id: crypto.randomUUID(), about: m[1], text: m[2] }));
 }
